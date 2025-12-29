@@ -1,0 +1,46 @@
+# Default values for kafka-cluster.
+
+replicaCount: 3
+
+image:
+  repository: kafka-custom # You should build the image from the root Dockerfile and push it here
+  pullPolicy: IfNotPresent
+  # Overrides the image tag whose default is the chart appVersion.
+  tag: "latest"
+
+serviceAccount:
+  create: true
+  name: ""
+
+kafka:
+  # extracted from docker-compose.yml
+  clusterId: "pVa7rPvxQ_GCzRjH4hURug"
+  heapOpts: "-Xmx1G -Xms1G"
+  
+  ports:
+    client: 9092
+    controller: 9093
+    interBroker: 29092
+  
+  persistence:
+    enabled: true
+    storageClassName: "" # Use default
+    size: 10Gi
+    mountPath: /tmp/kraft-combined-logs
+
+ui:
+  enabled: true
+  image:
+    repository: provectuslabs/kafka-ui
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    type: NodePort
+    port: 8080
+    targetPort: 8080
+    nodePort: 30080
+  
+  # Configure Clusters for UI
+  clusters:
+    - name: local-cluster
+      bootstrapServers: "INTERNAL" # Replaced by template with internal cluster headless service

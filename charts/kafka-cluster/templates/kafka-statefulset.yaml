@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "kafka-cluster.fullname" . }}
+  labels:
+    {{- include "kafka-cluster.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "kafka-cluster.fullname" . }}-headless
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "kafka-cluster.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kafka-cluster.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: kafka
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/bash
+            - -c
+            - |
+              # Calculate Node ID from hostname (kafka-0 -> 1, kafka-1 -> 2)
+              export KAFKA_NODE_ID=$((${HOSTNAME##*-} + 1))
+              echo "Derived KAFKA_NODE_ID=$KAFKA_NODE_ID"
+
+              # Dynamically configure listener addresses
+              export KAFKA_ADVERTISED_LISTENERS="PLAINTEXT://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.kafka.ports.interBroker }},EXTERNAL://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.kafka.ports.client }}"
+              echo "Configured KAFKA_ADVERTISED_LISTENERS=$KAFKA_ADVERTISED_LISTENERS"
+              
+              # Execute original entrypoint
+              /usr/local/bin/entrypoint.sh
+          ports:
+            - name: client
+              containerPort: 9092
+              protocol: TCP
+            - name: controller
+              containerPort: {{ .Values.kafka.ports.controller }}
+              protocol: TCP
+            - name: inter-broker
+              containerPort: {{ .Values.kafka.ports.interBroker }}
+              protocol: TCP
+          env:
+            - name: KAFKA_CLUSTER_ID
+              value: {{ .Values.kafka.clusterId | quote }}
+            - name: KAFKA_PROCESS_ROLES
+              value: "controller,broker"
+            - name: KAFKA_CONTROLLER_QUORUM_VOTERS
+              value: "{{- range $i, $e := until (.Values.replicaCount | int) }}{{ if $i }},{{ end }}{{ add $i 1 }}@{{ include "kafka-cluster.fullname" $ }}-{{ $i }}.{{ include "kafka-cluster.fullname" $ }}-headless.{{ $.Release.Namespace }}.svc.cluster.local:{{ $.Values.kafka.ports.controller }}{{ end }}"
+            - name: KAFKA_LISTENERS
+              value: "PLAINTEXT://0.0.0.0:{{ .Values.kafka.ports.interBroker }},CONTROLLER://0.0.0.0:{{ .Values.kafka.ports.controller }},EXTERNAL://0.0.0.0:{{ .Values.kafka.ports.client }}"
+            - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+              value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT"
+            - name: KAFKA_CONTROLLER_LISTENER_NAMES
+              value: "CONTROLLER"
+            - name: KAFKA_INTER_BROKER_LISTENER_NAME
+              value: "PLAINTEXT"
+            - name: KAFKA_LOG_DIRS
+              value: {{ .Values.kafka.persistence.mountPath }}
+            - name: KAFKA_HEAP_OPTS
+              value: {{ .Values.kafka.heapOpts | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ .Values.kafka.persistence.mountPath }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: {{ .Values.kafka.persistence.size }}
+        {{- if .Values.kafka.persistence.storageClassName }}
+        storageClassName: {{ .Values.kafka.persistence.storageClassName }}
+        {{- end }}

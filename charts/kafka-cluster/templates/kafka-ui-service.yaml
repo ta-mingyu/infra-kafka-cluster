@@ -1,0 +1,21 @@
+{{- if .Values.ui.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kafka-cluster.fullname" . }}-ui
+  labels:
+    {{- include "kafka-cluster.labels" . | nindent 4 }}
+    component: ui
+spec:
+  type: {{ .Values.ui.service.type }}
+  ports:
+    - port: {{ .Values.ui.service.port }}
+      targetPort: {{ .Values.ui.service.targetPort }}
+      {{- if (eq .Values.ui.service.type "NodePort") }}
+      nodePort: {{ .Values.ui.service.nodePort }}
+      {{- end }}
+      name: http
+  selector:
+    {{- include "kafka-cluster.selectorLabels" . | nindent 4 }}
+    component: ui
+{{- end }}
