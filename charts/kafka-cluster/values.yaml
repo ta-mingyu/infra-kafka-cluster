@@ -3,7 +3,7 @@
 replicaCount: 3
 
 image:
-  repository: kafka-custom # You should build the image from the root Dockerfile and push it here
+  repository: 10.175.232.21:31030/infra/kafka-custom # You should build the image from the root Dockerfile and push it here
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
   tag: "latest"
@@ -32,7 +32,7 @@ connect:
   enabled: true
   replicaCount: 1
   image:
-    repository: kafka-connect-custom
+    repository: 10.175.232.21:31030/infra/kafka-connect-custom
     tag: "latest"
     pullPolicy: IfNotPresent
   service:
