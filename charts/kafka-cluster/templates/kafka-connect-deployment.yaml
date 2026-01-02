@@ -26,7 +26,7 @@ spec:
             - name: connect
               containerPort: 8083
           env:
-            - name: CONNECT_BOOTSTRAP_SERVERS
+            - name: BOOTSTRAP_SERVERS
               value: "{{ include "kafka-cluster.fullname" . }}-headless:{{ .Values.kafka.ports.client }}"
             - name: MY_POD_IP
               valueFrom:
