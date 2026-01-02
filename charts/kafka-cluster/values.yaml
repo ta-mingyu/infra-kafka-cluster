@@ -32,7 +32,7 @@ connect:
   enabled: true
   replicaCount: 1
   image:
-    repository: kafka-cluster-kafka-connect
+    repository: kafka-connect-custom
     tag: "latest"
     pullPolicy: IfNotPresent
   service:
