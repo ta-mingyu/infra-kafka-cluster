@@ -1,0 +1,43 @@
+{{- if .Values.connect.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kafka-cluster.fullname" . }}-connect
+  labels:
+    {{- include "kafka-cluster.labels" . | nindent 4 }}
+    app.kubernetes.io/component: connect
+spec:
+  replicas: {{ .Values.connect.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "kafka-cluster.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: connect
+  template:
+    metadata:
+      labels:
+        {{- include "kafka-cluster.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: connect
+    spec:
+      containers:
+        - name: connect
+          image: "{{ .Values.connect.image.repository }}:{{ .Values.connect.image.tag }}"
+          imagePullPolicy: {{ .Values.connect.image.pullPolicy }}
+          ports:
+            - name: connect
+              containerPort: 8083
+          env:
+            - name: CONNECT_BOOTSTRAP_SERVERS
+              value: "{{ include "kafka-cluster.fullname" . }}-headless:{{ .Values.kafka.ports.client }}"
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            {{- range $key, $value := .Values.connect.config }}
+            - name: CONNECT_{{ $key | upper | replace "." "_" }}
+              {{- if eq $value "INTERNAL_POD_IP" }}
+              value: "$(MY_POD_IP)"
+              {{- else }}
+              value: {{ $value | quote }}
+              {{- end }}
+            {{- end }}
+{{- end }}

@@ -1,0 +1,19 @@
+{{- if .Values.connect.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-connect
+  labels:
+    {{- include "kafka-cluster.labels" . | nindent 4 }}
+    app.kubernetes.io/component: connect
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.connect.service.port }}
+      targetPort: connect
+      protocol: TCP
+      name: connect
+  selector:
+    {{- include "kafka-cluster.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: connect
+{{- end }}

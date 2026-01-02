@@ -28,6 +28,27 @@ kafka:
     size: 10Gi
     mountPath: /tmp/kraft-combined-logs
 
+connect:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: kafka-cluster-kafka-connect
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  service:
+    port: 8083
+  config:
+    group.id: connect-cluster
+    offset.storage.topic: connect-offsets
+    config.storage.topic: connect-configs
+    status.storage.topic: connect-status
+    key.converter: org.apache.kafka.connect.json.JsonConverter
+    value.converter: org.apache.kafka.connect.json.JsonConverter
+    internal.key.converter: org.apache.kafka.connect.json.JsonConverter
+    internal.value.converter: org.apache.kafka.connect.json.JsonConverter
+    rest.advertised.host.name: "INTERNAL_POD_IP" # Will be replaced by POD_IP in deployment
+    plugin.path: /usr/share/java,/usr/share/confluent-hub-components
+
 ui:
   enabled: true
   image:
@@ -44,3 +65,6 @@ ui:
   clusters:
     - name: local-cluster
       bootstrapServers: "INTERNAL" # Replaced by template with internal cluster headless service
+      kafkaConnect:
+        - name: kafka-connect
+          address: "http://kafka-connect:8083" # Service name will be defined in templates

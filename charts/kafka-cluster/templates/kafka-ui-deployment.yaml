@@ -31,5 +31,13 @@ spec:
               value: {{ $cluster.name | quote }}
             - name: KAFKA_CLUSTERS_{{ $i }}_BOOTSTRAPSERVERS
               value: {{ if eq $cluster.bootstrapServers "INTERNAL" }}"{{ include "kafka-cluster.fullname" $ }}-headless:{{ $.Values.kafka.ports.client }}"{{ else }}{{ $cluster.bootstrapServers | quote }}{{ end }}
+            {{- if $cluster.kafkaConnect }}
+            {{- range $j, $connect := $cluster.kafkaConnect }}
+            - name: KAFKA_CLUSTERS_{{ $i }}_KAFKACONNECT_{{ $j }}_NAME
+              value: {{ $connect.name | quote }}
+            - name: KAFKA_CLUSTERS_{{ $i }}_KAFKACONNECT_{{ $j }}_ADDRESS
+              value: {{ $connect.address | quote }}
+            {{- end }}
+            {{- end }}
             {{- end }}
 {{- end }}

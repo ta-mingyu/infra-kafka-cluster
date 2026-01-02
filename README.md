@@ -1,93 +1,75 @@
-# kafka-cluster
+# 🐳 Local Kubernetes Kafka Cluster Guide
 
+이 가이드는 Docker Desktop의 Kubernetes 환경에서 로컬 Kafka 클러스터를 배포하고 테스트하는 방법을 안내합니다.
 
+## 📋 사전 요구 사항 (Prerequisites)
 
-## Getting started
+*   **Docker Desktop**: Kubernetes가 활성화되어 있어야 합니다.
+*   **Helm**: Helm CLI가 설치되어 있어야 합니다.
+*   **Kubectl**: Kubernetes 제어 도구가 설치되어 있어야 합니다.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 🚀 배포 단계 (Deployment Steps)
 
-## Add your files
+### 1. Docker 이미지 빌드 (Build Docker Image)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+이 Helm chart는 사용자 정의 Kafka 이미지를 사용하도록 설정되어 있습니다 (`kafka-custom:latest`). 따라서 먼저 이미지를 빌드해야 합니다.
 
+`Dockerfile`이 있는 디렉토리(예: `infra/docker/kafka-cluster`)로 이동하여 아래 명령어를 실행하세요.
+
+```bash
+# Dockerfile이 있는 위치에서 실행
+docker build -t kafka-custom:latest .
 ```
-cd existing_repo
-git remote add origin http://10.175.232.16/infra/helm/kafka-cluster.git
-git branch -M main
-git push -uf origin main
+
+> **참고**: Docker Desktop을 사용하는 경우, 로컬에서 빌드한 이미지는 Kubernetes에서 바로 사용할 수 있습니다 (`imagePullPolicy: IfNotPresent` 설정 덕분). 별도의 레지스트리에 푸시할 필요가 없습니다.
+
+### 2. Helm Chart 설치 (Install Helm Chart)
+
+`infra/helm/kafka-cluster` 디렉토리(이 파일이 있는 위치)에서 아래 명령어를 실행하여 차트를 배포합니다.
+
+```bash
+# 차트 의존성 업데이트 (필요한 경우)
+# helm dependency update ./charts/kafka-cluster
+
+# 차트 설치 (release 이름을 'my-kafka'로 지정)
+helm install my-kafka ./charts/kafka-cluster
 ```
 
-## Integrate with your tools
+### 3. 상태 확인 (Verify Status)
 
-- [ ] [Set up project integrations](http://10.175.232.16/infra/helm/kafka-cluster/-/settings/integrations)
+Pod들이 정상적으로 생성되고 있는지 확인합니다.
 
-## Collaborate with your team
+```bash
+kubectl get pods -w
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+3개의 Kafka 브로커(`kafka-cluster-0`, `1`, `2`)와 1개의 Kafka UI(`...-ui-...`) Pod가 `Running` 상태가 될 때까지 기다립니다.
 
-## Test and Deploy
+### 4. Kafka UI 접속 (Access Kafka UI)
 
-Use the built-in continuous integration in GitLab.
+Kafka UI에 접속하여 클러스터 상태를 시각적으로 확인해 봅니다. 로컬에서 접속하기 위해 포트 포워딩을 사용합니다.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```bash
+# Kafka UI 서비스 포트 포워딩 (8080 포트 사용)
+kubectl port-forward svc/my-kafka-kafka-cluster-ui 8080:8080
+```
 
-***
+브라우저에서 [http://localhost:8080](http://localhost:8080) 으로 접속하세요.
+'local-cluster'가 등록되어 있고 브로커들이 온라인 상태인지 확인합니다.
 
-# Editing this README
+---
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 🛠️ 문제 해결 (Troubleshooting)
 
-## Suggestions for a good README
+### Pod가 `ImagePullBackOff` 또는 `ErrImagePull` 상태인 경우
+*   **원인**: `kafka-custom:latest` 이미지를 찾을 수 없습니다.
+*   **해결**: 1단계로 돌아가 이미지를 정상적으로 빌드했는지 확인하세요. `docker images | grep kafka-custom` 명령어로 확인할 수 있습니다.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Pod가 `Pending` 상태에서 멈춘 경우
+*   **원인**: PVC(Persistent Volume Claim)를 할당받지 못했을 수 있습니다.
+*   **해결**: `kubectl get pvc`를 확인하세요. Docker Desktop은 기본적으로 호스트 경로를 사용하는 StorageClass를 제공하지만, 만약 `Bound` 상태가 아니라면 스토리지 설정을 확인해야 합니다.
 
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### 외부(Host)에서 브로커에 직접 접속하고 싶은 경우
+현재 설정은 클러스터 내부 통신(`kafka-ui` 등)에 최적화되어 있습니다. 호스트 머신에서 직접 `9092` 포트로 브로커에 붙으려면 `kubectl port-forward`를 사용해야 하지만, 클라이언트 설정(Advertised Listeners) 문제로 연결이 원활하지 않을 수 있습니다. **Kafka UI를 통한 관리를 권장합니다.**
