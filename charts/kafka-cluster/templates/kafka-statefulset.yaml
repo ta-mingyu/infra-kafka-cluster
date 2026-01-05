@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: {{ include "kafka-cluster.fullname" . }}
+  namespace: {{ include "kafka-cluster.namespace" . }}
   labels:
     {{- include "kafka-cluster.labels" . | nindent 4 }}
 spec:
@@ -28,7 +29,7 @@ spec:
               echo "Derived KAFKA_NODE_ID=$KAFKA_NODE_ID"
 
               # Dynamically configure listener addresses
-              export KAFKA_ADVERTISED_LISTENERS="PLAINTEXT://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.kafka.ports.interBroker }},EXTERNAL://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.kafka.ports.client }}"
+              export KAFKA_ADVERTISED_LISTENERS="PLAINTEXT://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ include "kafka-cluster.namespace" . }}.svc.cluster.local:{{ .Values.kafka.ports.interBroker }},EXTERNAL://${HOSTNAME}.{{ include "kafka-cluster.fullname" . }}-headless.{{ include "kafka-cluster.namespace" . }}.svc.cluster.local:{{ .Values.kafka.ports.client }}"
               echo "Configured KAFKA_ADVERTISED_LISTENERS=$KAFKA_ADVERTISED_LISTENERS"
               
               # Execute original entrypoint
@@ -49,7 +50,7 @@ spec:
             - name: KAFKA_PROCESS_ROLES
               value: "controller,broker"
             - name: KAFKA_CONTROLLER_QUORUM_VOTERS
-              value: "{{- range $i, $e := until (.Values.replicaCount | int) }}{{ if $i }},{{ end }}{{ add $i 1 }}@{{ include "kafka-cluster.fullname" $ }}-{{ $i }}.{{ include "kafka-cluster.fullname" $ }}-headless.{{ $.Release.Namespace }}.svc.cluster.local:{{ $.Values.kafka.ports.controller }}{{ end }}"
+              value: "{{- range $i, $e := until (.Values.replicaCount | int) }}{{ if $i }},{{ end }}{{ add $i 1 }}@{{ include "kafka-cluster.fullname" $ }}-{{ $i }}.{{ include "kafka-cluster.fullname" $ }}-headless.{{ include "kafka-cluster.namespace" $ }}.svc.cluster.local:{{ $.Values.kafka.ports.controller }}{{ end }}"
             - name: KAFKA_LISTENERS
               value: "PLAINTEXT://0.0.0.0:{{ .Values.kafka.ports.interBroker }},CONTROLLER://0.0.0.0:{{ .Values.kafka.ports.controller }},EXTERNAL://0.0.0.0:{{ .Values.kafka.ports.client }}"
             - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP

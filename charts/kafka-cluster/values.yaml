@@ -1,5 +1,9 @@
 # Default values for kafka-cluster.
 
+# Default values for kafka-cluster.
+
+namespaceOverride: ""
+
 replicaCount: 3
 
 image:

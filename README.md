@@ -35,9 +35,22 @@ docker build -t kafka-custom:latest .
 
 # 차트 설치 (release 이름을 'my-kafka'로 지정)
 helm install my-kafka ./charts/kafka-cluster
+
+# 특정 Namespace에 설치 (예: 'kafka' namespace)
+# Namespace가 존재하지 않으면 생성 후 설치
+helm install my-kafka ./charts/kafka-cluster -n kafka --create-namespace
 ```
 
-### 3. 상태 확인 (Verify Status)
+### 3. Namespace 설정 (Optional)
+
+`values.yaml`에서 `namespaceOverride`를 설정하여 차트 수준에서 Namespace를 고정할 수도 있습니다.
+
+```yaml
+# values.yaml
+namespaceOverride: "kafka"
+```
+
+### 4. 상태 확인 (Verify Status)
 
 Pod들이 정상적으로 생성되고 있는지 확인합니다.
 
@@ -47,13 +60,13 @@ kubectl get pods -w
 
 3개의 Kafka 브로커(`kafka-cluster-0`, `1`, `2`)와 1개의 Kafka UI(`...-ui-...`) Pod가 `Running` 상태가 될 때까지 기다립니다.
 
-### 4. Kafka UI 접속 (Access Kafka UI)
+### 5. Kafka UI 접속 (Access Kafka UI)
 
 Kafka UI에 접속하여 클러스터 상태를 시각적으로 확인해 봅니다. 로컬에서 접속하기 위해 포트 포워딩을 사용합니다.
 
 ```bash
 # Kafka UI 서비스 포트 포워딩 (8080 포트 사용)
-kubectl port-forward svc/my-kafka-kafka-cluster-ui 8080:8080
+kubectl port-forward -n kafka svc/my-kafka-kafka-cluster-ui 8080:8080
 ```
 
 브라우저에서 [http://localhost:8080](http://localhost:8080) 으로 접속하세요.
