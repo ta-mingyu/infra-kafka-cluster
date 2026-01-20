@@ -63,7 +63,7 @@ ui:
     type: NodePort
     port: 8080
     targetPort: 8080
-    nodePort: 30090
+    nodePort: 32020
   
   # Configure Clusters for UI
   clusters:
