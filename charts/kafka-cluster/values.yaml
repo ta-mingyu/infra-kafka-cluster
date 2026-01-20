@@ -38,7 +38,7 @@ connect:
   image:
     repository: 10.175.232.21:31030/infra/kafka-connect-custom
     tag: "latest"
-    pullPolicy: IfNotPresent
+    pullPolicy: Always
   service:
     port: 8083
   config:
